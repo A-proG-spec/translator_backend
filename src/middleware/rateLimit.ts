@@ -1,0 +1,56 @@
+import rateLimit from 'express-rate-limit';
+import { env } from '../config/env.js';
+
+export const globalLimiter = rateLimit({
+  windowMs: env.RATE_LIMIT_WINDOW_MS,
+  max: env.RATE_LIMIT_MAX,
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+const keyIpEmail = (req: { ip?: string; body?: { email?: string } }) =>
+  `${req.ip}:${String(req.body?.email ?? '').trim().toLowerCase()}`;
+
+export const loginLimiter = rateLimit({
+  windowMs: 15 * 60_000,
+  max: 5,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: keyIpEmail,
+  message: { error: 'too_many_attempts' },
+});
+
+export const registerLimiter = rateLimit({
+  windowMs: 60 * 60_000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'too_many_attempts' },
+});
+
+export const verifyOtpLimiter = rateLimit({
+  windowMs: 15 * 60_000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: keyIpEmail,
+  message: { error: 'too_many_attempts' },
+});
+
+export const resendOtpLimiter = rateLimit({
+  windowMs: 60 * 60_000,
+  max: 5,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: keyIpEmail,
+  message: { error: 'too_many_attempts' },
+});
+
+export const forgotPasswordLimiter = rateLimit({
+  windowMs: 60 * 60_000,
+  max: 3,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: keyIpEmail,
+  message: { error: 'too_many_attempts' },
+});

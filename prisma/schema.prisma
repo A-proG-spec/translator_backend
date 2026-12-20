@@ -32,7 +32,7 @@ enum ActionItemStatus {
 
 model User {
   id           String     @id @default(uuid()) @db.Uuid
-  email        String
+  email        String     @unique
   passwordHash String     @map("password_hash")
   tokenVersion Int        @default(0) @map("token_version")
   status       UserStatus @default(pending)
@@ -44,7 +44,6 @@ model User {
   meetings        Meeting[]
   idempotencyKeys IdempotencyKey[]
 
-  @@index([email])
   @@map("users")
 }
 
