@@ -8,6 +8,7 @@ import {
   handleFinalSegment,
   type MeetingSession,
 } from './sessionManager.js';
+import { createTranscriber, type StreamingTranscriber } from '../services/transcriptionAdapter.js';
 
 export function attachWebSocketServer(httpServer: Server): WebSocketServer {
   const wss = new WebSocketServer({ server: httpServer, path: '/ws' });
@@ -49,10 +50,39 @@ export function attachWebSocketServer(httpServer: Server): WebSocketServer {
       };
       createSession(session);
 
+      const transcriber: StreamingTranscriber = createTranscriber();
+      transcriber.start({ language: meeting.sourceLang });
+
+      transcriber.onPartial((text) => {
+        ws.send(JSON.stringify({ type: 'partial', text }));
+      });
+
+      transcriber.onFinal((seg) => {
+        void handleFinalSegment(session, {
+          seq: seg.seq,
+          startMs: seg.startMs,
+          endMs: seg.endMs,
+          text: seg.text,
+          speaker: seg.speaker,
+        }).catch((err) => {
+          ws.send(JSON.stringify({ type: 'error', message: (err as Error).message }));
+        });
+      });
+
+      transcriber.onError((err) => {
+        ws.send(JSON.stringify({ type: 'error', message: err.message }));
+      });
+
       ws.send(JSON.stringify({ type: 'ready', meetingId: meeting.id }));
 
-      ws.on('message', async (raw) => {
+      ws.on('message', async (raw, isBinary) => {
         try {
+          if (isBinary) {
+            const buf = Buffer.isBuffer(raw) ? raw : Buffer.from(raw as ArrayBuffer);
+            transcriber.pushAudio?.(buf);
+            return;
+          }
+
           const msg = JSON.parse(raw.toString()) as
             | { type: 'partial'; text: string }
             | { type: 'final'; seq: number; startMs: number; endMs: number; text: string; speaker?: string | null }
@@ -75,9 +105,10 @@ export function attachWebSocketServer(httpServer: Server): WebSocketServer {
       });
 
       ws.on('close', () => {
+        transcriber.stop();
         removeSession(meetingId);
       });
-    } catch (err) {
+    } catch {
       ws.close(1011, 'internal error');
     }
   });

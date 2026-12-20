@@ -18,9 +18,10 @@ const EnvSchema = z.object({
   SMTP_USER: z.string().optional(),
   SMTP_PASS: z.string().optional(),
   MAIL_FROM: z.string().email().default('noreply@example.com'),
-  WHISPER_BIN: z.string().default('whisper-cli'),
-  WHISPER_MODEL: z.string().default('medium'),
   TRANSLATOR_URL: z.string().url().default('http://localhost:5000'),
+  GROQ_API_KEY: z.string().min(1),
+  GROQ_WHISPER_MODEL: z.string().default('whisper-large-v3'),
+  GROQ_API_URL: z.string().url().default('https://api.groq.com/openai/v1/audio/transcriptions'),
 });
 
 const parsed = EnvSchema.safeParse(process.env);
