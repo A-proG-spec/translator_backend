@@ -1,0 +1,23 @@
+node_modules
+dist
+coverage
+*.log
+
+.env
+.env.*
+!.env.example
+
+.git
+.gitignore
+.vscode
+.idea
+.DS_Store
+
+tests
+vitest.config.ts
+*.tsbuildinfo
+
+# sibling service — must NOT be baked into backend image
+translator
+
+README.md
