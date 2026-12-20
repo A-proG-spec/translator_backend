@@ -7,6 +7,10 @@ import { prisma } from './config/prisma.js';
 import { globalLimiter } from './middleware/rateLimit.js';
 import { errorHandler, notFound } from './middleware/errorHandler.js';
 import { authRouter } from './routes/auth.js';
+import { meetingsRouter } from './routes/meetings.js';
+import { searchRouter } from './routes/search.js';
+import { exportRouter } from './routes/export.js';
+
 
 export function createApp() {
   const app = express();
@@ -27,6 +31,10 @@ export function createApp() {
   });
 
   app.use('/auth', authRouter);
+  app.use('/auth', authRouter);
+  app.use('/meetings', meetingsRouter);
+  app.use('/search', searchRouter);
+  app.use('/export', exportRouter);
   app.use(notFound);
   app.use(errorHandler);
   return app;
