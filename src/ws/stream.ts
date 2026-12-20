@@ -4,7 +4,6 @@ import { verifyAccessToken } from '../utils/jwt.js';
 import { prisma } from '../config/prisma.js';
 import {
   createSession,
-  getSession,
   removeSession,
   handleFinalSegment,
   type MeetingSession,

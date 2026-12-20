@@ -15,7 +15,7 @@ export interface StreamingTranscriber {
 }
 
 /**
- * Placeholder adapter — replace with whisper.cpp / faster-whisper integration.
+ * Placeholder adapter — replace with whisper.cpp / faster-whisper / Groq integration.
  * For now, generates a final segment per received text chunk from the client.
  */
 export class PassthroughTranscriber implements StreamingTranscriber {
@@ -38,14 +38,18 @@ export class PassthroughTranscriber implements StreamingTranscriber {
 
   /** Called by the WS layer when the client sends a finalized text chunk. */
   pushFinal(text: string, startMs?: number, endMs?: number): void {
-    const now = Date.now() - this.startTime;
-    const seg: TranscriptSegment = {
-      seq: this.seq++,
-      startMs: startMs ?? now,
-      endMs: endMs ?? now + 1000,
-      text,
-    };
-    this.finalCb?.(seg);
+    try {
+      const now = Date.now() - this.startTime;
+      const seg: TranscriptSegment = {
+        seq: this.seq++,
+        startMs: startMs ?? now,
+        endMs: endMs ?? now + 1000,
+        text,
+      };
+      this.finalCb?.(seg);
+    } catch (err) {
+      this.errorCb?.(err instanceof Error ? err : new Error(String(err)));
+    }
   }
 
   pushPartial(text: string): void {
