@@ -1,0 +1,191 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ── Enums ────────────────────────────────────────────────
+
+enum UserStatus {
+  pending
+  active
+  suspended
+  deleted
+}
+
+enum MeetingStatus {
+  recording
+  finalizing
+  completed
+  failed
+}
+
+enum ActionItemStatus {
+  suggested
+  confirmed
+  dismissed
+}
+
+// ── Auth ─────────────────────────────────────────────────
+
+model User {
+  id           String     @id @default(uuid()) @db.Uuid
+  email        String
+  passwordHash String     @map("password_hash")
+  tokenVersion Int        @default(0) @map("token_version")
+  status       UserStatus @default(pending)
+  createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  refreshTokens   RefreshToken[]
+  passwordResets  PasswordReset[]
+  otpCodes        OtpCode[]
+  meetings        Meeting[]
+  idempotencyKeys IdempotencyKey[]
+
+  @@index([email])
+  @@map("users")
+}
+
+model RefreshToken {
+  id         String    @id @default(uuid()) @db.Uuid
+  userId     String    @map("user_id") @db.Uuid
+  tokenHash  String    @unique @map("token_hash")
+  familyId   String    @map("family_id") @db.Uuid
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz(6)
+  revokedAt  DateTime? @map("revoked_at") @db.Timestamptz(6)
+  replacedBy String?   @unique @map("replaced_by") @db.Uuid
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user            User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  replacedByToken RefreshToken? @relation("TokenReplacement", fields: [replacedBy], references: [id])
+  replaces        RefreshToken? @relation("TokenReplacement")
+
+  @@index([userId])
+  @@index([familyId])
+  @@map("refresh_tokens")
+}
+
+model PasswordReset {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash")
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(6)
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("password_resets")
+}
+
+model OtpCode {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  codeHash  String    @map("code_hash")
+  purpose   String
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(6)
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(6)
+  attempts  Int       @default(0)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, purpose])
+  @@index([expiresAt])
+  @@map("otp_codes")
+}
+
+// ── Meetings ─────────────────────────────────────────────
+
+model Meeting {
+  id         String        @id @default(uuid()) @db.Uuid
+  userId     String        @map("user_id") @db.Uuid
+  title      String
+  sourceLang String        @map("source_lang")
+  targetLang String        @map("target_lang")
+  status     MeetingStatus @default(recording)
+  version    Int           @default(0)
+  startedAt  DateTime      @default(now()) @map("started_at") @db.Timestamptz(6)
+  endedAt    DateTime?     @map("ended_at") @db.Timestamptz(6)
+
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  segments    Segment[]
+  summary     Summary?
+  actionItems ActionItem[]
+
+  @@index([userId, startedAt(sort: Desc)])
+  @@map("meetings")
+}
+
+model Segment {
+  id             String   @id @default(uuid()) @db.Uuid
+  meetingId      String   @map("meeting_id") @db.Uuid
+  seq            Int
+  startMs        Int      @map("start_ms")
+  endMs          Int      @map("end_ms")
+  speaker        String?
+  originalText   String   @map("original_text")
+  translatedText String?  @map("translated_text")
+  editedText     String?  @map("edited_text")
+  isEdited       Boolean  @default(false) @map("is_edited")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  meeting     Meeting      @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  actionItems ActionItem[]
+
+  @@unique([meetingId, seq])
+  @@index([meetingId, seq])
+  @@map("segments")
+}
+
+model Summary {
+  id          String   @id @default(uuid()) @db.Uuid
+  meetingId   String   @unique @map("meeting_id") @db.Uuid
+  tldr        String
+  keyPoints   Json     @default("[]") @map("key_points")
+  keywords    Json     @default("[]")
+  generatedAt DateTime @default(now()) @map("generated_at") @db.Timestamptz(6)
+
+  meeting Meeting @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+
+  @@map("summaries")
+}
+
+model ActionItem {
+  id         String           @id @default(uuid()) @db.Uuid
+  meetingId  String           @map("meeting_id") @db.Uuid
+  segmentId  String?          @map("segment_id") @db.Uuid
+  text       String
+  owner      String?
+  dueDate    DateTime?        @map("due_date") @db.Date
+  status     ActionItemStatus @default(suggested)
+  dedupKey   String           @map("dedup_key")
+  confidence Decimal?         @db.Decimal(4, 3)
+  createdAt  DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  meeting Meeting  @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  segment Segment? @relation(fields: [segmentId], references: [id], onDelete: SetNull)
+
+  @@unique([meetingId, dedupKey])
+  @@map("action_items")
+}
+
+// ── Idempotency ──────────────────────────────────────────
+
+model IdempotencyKey {
+  key            String    @id
+  userId         String    @map("user_id") @db.Uuid
+  endpoint       String
+  responseStatus Int?      @map("response_status")
+  responseBody   Json?     @map("response_body")
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  expiresAt      DateTime  @map("expires_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([expiresAt])
+  @@map("idempotency_keys")
+}
