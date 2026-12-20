@@ -1,11 +1,13 @@
+// tests/setup.ts
 import 'dotenv/config';
 
 if (process.env.NODE_ENV === 'test' && process.env.TEST_DATABASE_URL) {
   process.env.DATABASE_URL = process.env.TEST_DATABASE_URL;
 }
 
-import { beforeAll, beforeEach, afterAll } from 'vitest';
-import { prisma } from '../src/config/prisma.js';
+// now dynamic imports — these run AFTER the override above
+const { beforeAll, beforeEach, afterAll } = await import('vitest');
+const { prisma } = await import('../src/config/prisma.js');
 
 beforeAll(async () => {
   await prisma.$queryRaw`SELECT 1`;
