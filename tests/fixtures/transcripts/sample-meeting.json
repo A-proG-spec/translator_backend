@@ -1,0 +1,11 @@
+{
+  "title": "Q3 Planning",
+  "sourceLang": "en",
+  "targetLang": "zh",
+  "segments": [
+    { "seq": 0, "startMs": 0, "endMs": 4000, "speaker": "Alice", "originalText": "Let's review the Q3 budget first.", "translatedText": "我们先回顾一下 Q3 预算。" },
+    { "seq": 1, "startMs": 4000, "endMs": 9000, "speaker": "Bob", "originalText": "I'll send the updated numbers by Friday.", "translatedText": "我周五之前会把更新后的数字发过去。" },
+    { "seq": 2, "startMs": 9000, "endMs": 14000, "speaker": "Alice", "originalText": "We decided to hire two engineers next quarter.", "translatedText": "我们决定下个季度招聘两名工程师。" },
+    { "seq": 3, "startMs": 14000, "endMs": 18000, "speaker": "Bob", "originalText": "Let's follow up on the vendor contract.", "translatedText": "我们来跟进一下供应商合同。" }
+  ]
+}

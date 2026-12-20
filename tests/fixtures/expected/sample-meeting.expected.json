@@ -1,0 +1,6 @@
+{
+  "keywordsContain": ["budget", "quarter", "engineers"],
+  "actionItemsMinCount": 2,
+  "tldrNonEmpty": true,
+  "keyPointsMinCount": 2
+}

@@ -133,7 +133,7 @@ CREATE TABLE "idempotency_keys" (
 );
 
 -- CreateIndex
-CREATE INDEX "users_email_idx" ON "users"("email");
+CREATE UNIQUE INDEX "users_email_key" ON "users"("email");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "refresh_tokens_token_hash_key" ON "refresh_tokens"("token_hash");

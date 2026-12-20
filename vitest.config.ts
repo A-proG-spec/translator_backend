@@ -7,6 +7,9 @@ export default defineConfig({
     setupFiles: ['tests/setup.ts'],
     testTimeout: 15_000,
     hookTimeout: 30_000,
+    // serialize: integration tests share one DB and wipe it in beforeEach
+    fileParallelism: false,
+    maxWorkers: 1,
     coverage: {
       provider: 'v8',
       reporter: ['text', 'html'],
