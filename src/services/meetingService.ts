@@ -107,7 +107,9 @@ export async function updateSegment(
   const data: Record<string, unknown> = {};
   if (patch.editedText !== undefined) {
     data.editedText = patch.editedText;
-    data.isEdited = patch.editedText !== null && patch.editedText !== segment.originalText;
+    // Mark edited only when a non-null editedText differs from originalText;
+    // clearing it (null) or restoring the original text clears the flag.
+    data.isEdited = patch.editedText != null && patch.editedText !== segment.originalText;
   }
   if (patch.speaker !== undefined) data.speaker = patch.speaker;
 
