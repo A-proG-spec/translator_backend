@@ -1,5 +1,6 @@
 import type { Request, Response, NextFunction } from 'express';
 import * as authService from '../services/authService.js';
+import * as passwordResetService from '../services/passwordResetService.js';
 import { env } from '../config/env.js';
 
 const REFRESH_COOKIE = 'refreshToken';
@@ -69,4 +70,20 @@ export async function logout(req: Request, res: Response, next: NextFunction) {
 
 export async function me(req: Request, res: Response) {
   res.json({ user: req.user });
+}
+
+export async function forgotPassword(req: Request, res: Response, next: NextFunction) {
+  try {
+    const { email } = req.body as { email: string };
+    await passwordResetService.requestPasswordReset(email);
+    res.status(200).json({ message: 'If the email is valid, a password reset link has been sent.' });
+  } catch (err) { next(err); }
+}
+
+export async function resetPassword(req: Request, res: Response, next: NextFunction) {
+  try {
+    const { token, password } = req.body as { token: string; password: string };
+    await passwordResetService.resetPassword(token, password);
+    res.status(200).json({ message: 'Password has been reset.' });
+  } catch (err) { next(err); }
 }

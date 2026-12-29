@@ -36,6 +36,14 @@ export const forgotPasswordLimiter = rateLimit({
   keyGenerator: keyIpEmail, message: { error: 'too_many_attempts' },
 });
 
+const keyIpToken = (req: { ip?: string; body?: { token?: string } }) =>
+  `${ipKeyGenerator(req.ip ?? '')}:${String(req.body?.token ?? '').slice(0, 64)}`;
+
+export const resetPasswordLimiter = rateLimit({
+  windowMs: 60 * 60_000, max: 5, standardHeaders: true, legacyHeaders: false,
+  keyGenerator: keyIpToken, message: { error: 'too_many_attempts' },
+});
+
 export const meetingsWriteLimiter = rateLimit({
   windowMs: 60 * 60_000, max: 60, standardHeaders: true, legacyHeaders: false,
   keyGenerator: (req: { ip?: string; user?: { id: string } }) =>
