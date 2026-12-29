@@ -7,7 +7,7 @@ export const CreateMeetingSchema = z.object({
 }).strict();
 
 export const UpdateMeetingSchema = z.object({
-  title: z.string().trim().min(1).max(200).optional(),
+  title: z.string().trim().min(1).max(200),
 }).strict();
 
 export const ListMeetingsQuerySchema = z.object({
