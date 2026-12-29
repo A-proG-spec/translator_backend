@@ -36,8 +36,7 @@ export async function update(req: Request, res: Response, next: NextFunction) {
     const user = req.user!;
     const id = paramString(req.params.id);
     if (!id) throw new AppError(400, 'invalid_id', 'meeting id required');
-    const { title } = req.body as { title?: string };
-    if (!title) throw new AppError(400, 'validation_error', 'title required');
+    const { title } = req.body as { title: string };
     const meeting = await meetingService.updateMeeting(user.id, id, title);
     res.json({ meeting });
   } catch (err) { next(err); }

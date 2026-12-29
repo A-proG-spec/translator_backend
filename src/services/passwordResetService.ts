@@ -2,11 +2,7 @@ import { prisma } from '../config/prisma.js';
 import { AppError } from '../middleware/errorHandler.js';
 import { normalizeEmail } from '../utils/email.js';
 import { hashPassword } from '../utils/password.js';
-import {
-  generatePasswordResetToken,
-  hashPasswordResetToken,
-  timingSafeEqualHex,
-} from '../utils/passwordReset.js';
+import { generatePasswordResetToken, hashPasswordResetToken } from '../utils/passwordReset.js';
 import { sendPasswordResetEmail } from '../utils/mailer.js';
 
 const RESET_TOKEN_TTL_MS = 30 * 60 * 1000;
@@ -45,12 +41,7 @@ export async function requestPasswordReset(rawEmail: string): Promise<void> {
 export async function resetPassword(rawToken: string, newPassword: string): Promise<void> {
   const tokenHash = hashPasswordResetToken(rawToken);
   const existing = await prisma.passwordReset.findUnique({ where: { tokenHash } });
-  if (
-    !existing ||
-    existing.usedAt ||
-    existing.expiresAt < new Date() ||
-    !timingSafeEqualHex(tokenHash, existing.tokenHash)
-  ) {
+  if (!existing || existing.usedAt || existing.expiresAt < new Date()) {
     throw new AppError(400, 'invalid_token', INVALID_TOKEN);
   }
 
