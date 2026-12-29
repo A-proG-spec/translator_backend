@@ -145,6 +145,7 @@ export class GroqWhisperTranscriber implements StreamingTranscriber {
   }
 
   private async transcribe(audio: Buffer): Promise<string> {
+    if (!env.GROQ_API_KEY) throw new Error('GROQ_API_KEY not set');
     const form = new FormData();
     form.append(
       'file',
@@ -174,8 +175,6 @@ export class GroqWhisperTranscriber implements StreamingTranscriber {
 
 export function createTranscriber(): StreamingTranscriber {
   if (env.NODE_ENV === 'test') return new PassthroughTranscriber();
-  if (env.GROQ_API_KEY && env.GROQ_API_KEY !== 'test-key') {
-    return new GroqWhisperTranscriber();
-  }
+  if (env.GROQ_API_KEY) return new GroqWhisperTranscriber();
   return new PassthroughTranscriber();
 }
