@@ -1,5 +1,7 @@
 import { prisma } from '../config/prisma.js';
 import { AppError } from '../middleware/errorHandler.js';
+import { logger } from '../utils/logger.js';
+import { generateSummaryForMeeting } from './summaryService.js';
 
 export async function createMeeting(
   userId: string,
@@ -62,17 +64,32 @@ export async function deleteMeeting(userId: string, meetingId: string) {
   if (result.count === 0) throw new AppError(404, 'not_found', 'meeting not found');
 }
 
-/** Finalize a meeting: status guard (idempotent), summary upsert happens in summaryService. */
+/** Finalize a meeting: guarded state transition, summary generation, then completion. */
 export async function finalizeMeeting(userId: string, meetingId: string) {
-  const result = await prisma.meeting.updateMany({
+  const started = await prisma.meeting.updateMany({
     where: { id: meetingId, userId, status: 'recording' },
     data: { status: 'finalizing' },
   });
-  if (result.count === 0) {
+  if (started.count === 0) {
     throw new AppError(409, 'invalid_state', 'meeting not in recording state');
   }
-  // summary generation is triggered by the WS session / summaryService in a later step
-  return prisma.meeting.findFirstOrThrow({ where: { id: meetingId, userId } });
+
+  // Summary failure must not leave the meeting stuck in 'finalizing' (tradeoff: completed with summary: null).
+  try {
+    await generateSummaryForMeeting(meetingId);
+  } catch (err) {
+    logger.error({ err, meetingId }, 'summary generation failed during finalize');
+  }
+
+  const completed = await prisma.meeting.updateMany({
+    where: { id: meetingId, userId, status: 'finalizing' },
+    data: { status: 'completed', endedAt: new Date() },
+  });
+  if (completed.count === 0) {
+    throw new AppError(409, 'invalid_state', 'meeting could not be completed');
+  }
+
+  return getMeeting(userId, meetingId);
 }
 
 export async function updateSegment(
