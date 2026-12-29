@@ -18,3 +18,12 @@ export const VerifyOtpSchema = z.object({
 export const ResendOtpSchema = z.object({
   email: z.string().trim().email(),
 }).strict();
+
+export const ForgotPasswordSchema = z.object({
+  email: z.string().trim().email(),
+}).strict();
+
+export const ResetPasswordSchema = z.object({
+  token: z.string().min(32),
+  password: z.string().min(8).max(128),
+}).strict();

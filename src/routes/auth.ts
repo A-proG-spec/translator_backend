@@ -6,12 +6,16 @@ import {
   registerLimiter,
   verifyOtpLimiter,
   resendOtpLimiter,
+  forgotPasswordLimiter,
+  resetPasswordLimiter,
 } from '../middleware/rateLimit.js';
 import {
   RegisterSchema,
   LoginSchema,
   VerifyOtpSchema,
   ResendOtpSchema,
+  ForgotPasswordSchema,
+  ResetPasswordSchema,
 } from '../controllers/authSchemas.js';
 import * as authController from '../controllers/authController.js';
 
@@ -24,3 +28,5 @@ authRouter.post('/login', loginLimiter, validateBody(LoginSchema), authControlle
 authRouter.post('/refresh', authController.refresh);
 authRouter.post('/logout', authController.logout);
 authRouter.get('/me', requireAuth, authController.me);
+authRouter.post('/forgot-password', forgotPasswordLimiter, validateBody(ForgotPasswordSchema), authController.forgotPassword);
+authRouter.post('/reset-password', resetPasswordLimiter, validateBody(ResetPasswordSchema), authController.resetPassword);
