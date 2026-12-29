@@ -74,7 +74,12 @@ export async function finalizeMeeting(userId: string, meetingId: string) {
     throw new AppError(409, 'invalid_state', 'meeting not in recording state');
   }
 
-  // Summary failure must not leave the meeting stuck in 'finalizing' (tradeoff: completed with summary: null).
+  /*
+   * Tradeoff: summary failure is logged, not propagated, so the meeting is completed
+   * with summary: null rather than stuck in 'finalizing'. Clients must tolerate
+   * summary === null on completed meetings. If strict behavior is ever needed,
+   * switch to leaving status 'finalizing' on failure and expose a retry endpoint.
+   */
   try {
     await generateSummaryForMeeting(meetingId);
   } catch (err) {
