@@ -31,7 +31,6 @@ export function createApp() {
   });
 
   app.use('/auth', authRouter);
-  app.use('/auth', authRouter);
   app.use('/meetings', meetingsRouter);
   app.use('/search', searchRouter);
   app.use('/export', exportRouter);
