@@ -34,7 +34,7 @@ export function buildSummary(sentences: Sentence[]): SummaryResult {
   return { tldr, keyPoints, keywords };
 }
 
-export async function generateSummaryForMeeting(meetingId: string): Promise<void> {
+export async function generateSummaryForMeeting(meetingId: string): Promise<SummaryResult> {
   const segments = await prisma.segment.findMany({
     where: { meetingId },
     orderBy: { seq: 'asc' },
@@ -90,4 +90,6 @@ export async function generateSummaryForMeeting(meetingId: string): Promise<void
       }
     }
   });
+
+  return summary;
 }
