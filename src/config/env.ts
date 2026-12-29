@@ -1,7 +1,7 @@
 import 'dotenv/config';
 import { z } from 'zod';
 
-const EnvSchema = z.object({
+export const EnvSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().default(4000),
   DATABASE_URL: z.string().url(),
@@ -19,7 +19,7 @@ const EnvSchema = z.object({
   SMTP_PASS: z.string().optional(),
   MAIL_FROM: z.string().email().default('noreply@example.com'),
   TRANSLATOR_URL: z.string().url().default('http://localhost:5000'),
-  GROQ_API_KEY: z.string().min(1),
+  GROQ_API_KEY: z.string().optional(),
   GROQ_WHISPER_MODEL: z.string().default('whisper-large-v3'),
   GROQ_API_URL: z.string().url().default('https://api.groq.com/openai/v1/audio/transcriptions'),
 });
