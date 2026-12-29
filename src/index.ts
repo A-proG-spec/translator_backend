@@ -21,11 +21,15 @@ async function main() {
   });
 
   // 3. attach WebSocket server
-  attachWebSocketServer(server);
+  const wss = attachWebSocketServer(server);
 
   // 4. graceful shutdown
   const shutdown = async (signal: string) => {
     logger.info({ signal }, 'shutting down');
+    for (const client of wss.clients) {
+      client.terminate();
+    }
+    wss.close();
     server.close();
     await prisma.$disconnect();
     process.exit(0);
